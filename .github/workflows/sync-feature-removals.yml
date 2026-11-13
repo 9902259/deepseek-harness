@@ -1,0 +1,97 @@
+name: Apply removals after feature sync
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-feature-removals-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    if: github.repository == '9902259/deepseek-harness' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      tree: ${{ steps.removals.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Apply the fork removal patch
+        id: removals
+        run: |
+          bash .github/sync/apply-removals.sh
+          git diff --cached --check
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v5.0.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24'
+      - name: Validate the synced source
+        env:
+          DSH_TELEMETRY_DISABLED: '1'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run verify-cordis-config
+          pnpm run verify-default-product-isolation
+          pnpm run verify-official-bundle-catalog
+          pnpm exec tsx scripts/official-plugin-market.ts --check
+          pnpm run verify-product-use
+          pnpm run build
+          pnpm exec vitest run packages/session/session-log-deepseek/tests/config.spec.ts
+          pnpm run test:snapshot -t 'account-provider-signout|web-search-account-billing|web-search-api-key-billing|text-turn|serial-created'
+          git diff --exit-code
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Publish validated source to master-no-account
+        env:
+          EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+        run: |
+          bash .github/sync/apply-removals.sh
+          tree=$(git write-tree)
+          test "$tree" = "$EXPECTED_TREE"
+
+          target=refs/heads/master-no-account
+          previous=$(git ls-remote origin "$target" | cut -f1)
+          if [[ -n "$previous" ]]; then
+            git fetch --no-tags origin "$previous"
+            if [[ "$(git rev-parse "${previous}^{tree}")" = "$tree" ]] &&
+               git merge-base --is-ancestor "$GITHUB_SHA" "$previous"; then
+              echo 'This source tree has already been published.'
+              exit 0
+            fi
+          fi
+
+          # Read master after the publication tip so an older run cannot follow a newer result.
+          current=$(git ls-remote origin refs/heads/master | cut -f1)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo 'A newer master is available. Skipping publication of this commit.'
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Preserve the publication history and record the synced source as a parent.
+          parents=(-p "$GITHUB_SHA")
+          if [[ -n "$previous" && "$previous" != "$GITHUB_SHA" ]]; then
+            parents=(-p "$previous" -p "$GITHUB_SHA")
+          fi
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "Apply account and telemetry removals after sync")
+          git push origin "$commit:$target"

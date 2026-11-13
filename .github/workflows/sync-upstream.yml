@@ -1,0 +1,33 @@
+name: Sync upstream features
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream-master
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == '9902259/deepseek-harness' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Merge upstream master into the fork
+        run: bash .github/sync/merge-upstream.sh https://github.com/deepseek-ai/deepseek-harness.git
+      - name: Apply and validate fork changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sync-feature-removals.yml --ref master
