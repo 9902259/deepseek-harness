@@ -237,4 +237,4 @@ None.
 
 </details>
 
-The Web composition includes the account Remote controller and Account settings section.
+Shipped profiles use configured model API keys.

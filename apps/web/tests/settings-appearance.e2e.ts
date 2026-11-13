@@ -8,7 +8,7 @@ import type {} from '@deepseek-ai/dsh-deepseek-account'
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode,
 } from './scaffold.ts'
-import { openSettings, ZH_BROWSER_LOCALE } from './support.ts'
+import { ACCOUNT_INSTALL_ANCHORS, openSettings, ZH_BROWSER_LOCALE } from './support.ts'
 
 const EXPECTED = fileURLToPath(new URL('./expected/settings-appearance', import.meta.url))
 
@@ -127,7 +127,7 @@ it('uses 16px text for coarse-pointer font fields and preserves compact fine-poi
 })
 
 it('shares settings card materials and control sizes in both palettes', async () => {
-  const scaffold = await launchWebScaffold({})
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: ACCOUNT_INSTALL_ANCHORS, extraOverlayPath: fileURLToPath(new URL('./fixtures/account-login/enable.overlay.yml', import.meta.url)) })
   onTestFinished(() => scaffold.close())
   await scaffold.ctx.settings.mutate('ui-settings-account', [
     { op: 'set', path: ['step'], value: 'done' },

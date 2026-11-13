@@ -1,17 +1,23 @@
-# The bonus notice scenario points the shipped account provider at a loopback
+# The bonus notice scenario points the account provider at a loopback
 # Platform double. The scaffold substitutes {{origin}} after the listener binds,
 # so no port is ever committed here. A long query interval isolates other notice
 # interactions; the polling scenario advances the browser clock explicitly.
-- id: deepseek-account
-  config:
-    platformOrigin: "{{origin}}"
-    harnessOrigin: "{{origin}}"
-    allowLoopbackHttp: true
+- insert:
+    - id: deepseek-account
+      name: '@deepseek-ai/dsh-deepseek-account'
+      config:
+        platformOrigin: "{{origin}}"
+        harnessOrigin: "{{origin}}"
+        allowLoopbackHttp: true
 # This scenario exercises the account launcher after initial setup.
-- id: ui-settings-account
-  config:
-    step: done
-    completion: completed
-- id: ui-account-notifications
-  config:
-    notificationPollIntervalMs: 7200000
+- insert:
+    - id: ui-settings-account
+      name: '@deepseek-ai/dsh-client-ui-settings-account'
+      config:
+        step: done
+        completion: completed
+- insert:
+    - id: ui-account-notifications
+      name: '@deepseek-ai/dsh-client-ui-account-notifications'
+      config:
+        notificationPollIntervalMs: 7200000

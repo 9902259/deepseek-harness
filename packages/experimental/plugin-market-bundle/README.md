@@ -53,7 +53,7 @@ Switching the bundle on or off adds or removes one tool schema in Creator sessio
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- There is no official index; Discover lists only the index sources the user adds.
+- Discover lists the index sources you add. Index sources are configured per profile.
 
 -----
 

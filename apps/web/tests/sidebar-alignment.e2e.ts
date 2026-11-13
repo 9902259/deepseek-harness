@@ -13,7 +13,7 @@ import {
   compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { ACCOUNT_INSTALL_ANCHORS, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(new URL('./expected/sidebar-alignment/geometry.expected.md', import.meta.url))
@@ -106,7 +106,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({ extraInstallAnchors: ACCOUNT_INSTALL_ANCHORS, extraOverlayPath: fileURLToPath(new URL('./fixtures/account-login/enable.overlay.yml', import.meta.url)) })
     const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, workspaceTitle)
     const id = await seedSession(scaffold, await readFile(SEED, 'utf8'), 'sidebar-action-geometry')
     await workspace.attachSession(id)

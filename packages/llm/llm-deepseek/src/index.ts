@@ -48,3 +48,6 @@ export { ModelListingCache } from './listing-cache.ts'
 export type { ListingCacheDependencies, ListingView } from './listing-cache.ts'
 export { refuseListedModel, resolveListedCatalog } from './listed-catalog.ts'
 export type { CatalogRefusal, ListedCatalog, ListedCatalogInput, ModelOverride } from './listed-catalog.ts'
+
+export { Config as AccountConfig, plainAccountOptions, resolveAccountOptions } from './account-config.ts'
+export type { Config as AccountRouteConfig, AccountOptions, ResolvedAccountOptions } from './account-config.ts'

@@ -1,4 +1,5 @@
 /** Account and Session menus share material and keep macOS backings aligned and scoped. */
+import { ACCOUNT_INSTALL_ANCHORS } from './support.ts'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -11,7 +12,7 @@ const expected = fileURLToPath(new URL('./expected/menu-material', import.meta.u
 const seed = new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url)
 
 it('keeps the view options menu anchored and dismissible through WebKit window resizing', async () => {
-  const scaffold = await launchWebScaffold({})
+  const scaffold = await launchWebScaffold({ extraInstallAnchors: ACCOUNT_INSTALL_ANCHORS, extraOverlayPath: fileURLToPath(new URL('./fixtures/account-login/enable.overlay.yml', import.meta.url)) })
   onTestFinished(() => scaffold.close())
   const browser = await webkit.launch()
   onTestFinished(() => browser.close())

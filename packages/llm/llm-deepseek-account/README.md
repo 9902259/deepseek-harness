@@ -58,7 +58,7 @@ An offered model shows the badge its listing entry declares under `client_metada
 
 An account request HTTP 401 maps to `ACCOUNT_TOKEN_INVALID` independently of the response body. The account service removes the credential only if it still matches the request token. HTTP 403 and other failures do not clear the login. The account module owns task cancellation after sign-out; this plugin does not inspect Agents.
 
-The settings namespace is the Cordis entry id, or the plugin name without an entry. Product profiles retain the official entry id `llm-deepseek` and use `llm-deepseek-account` for the account route.
+The settings namespace is the Cordis entry id, or the plugin name without an entry. The shipped API-key entry is `llm-deepseek`. Explicit account compositions can use the separate id `llm-deepseek-account`.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

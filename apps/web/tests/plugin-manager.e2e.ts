@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { FiberState } from '@deepseek-ai/cordis'
-import { readProfileManifest } from '@deepseek-ai/dsh-app-boot'
 import { HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { join } from 'node:path'
@@ -856,15 +855,15 @@ describe('web e2e: plugin manager', () => {
       .toBe(bundles.filter(bundle => !HIDDEN_BUNDLES.has(bundle.name)
         && bundle.name !== '@deepseek-ai/dsh-experimental-liveshare'
         && bundle.official && (bundle.listedByDefault !== false || bundle.enabled || bundle.installed)).length)
-    // Computer Use ships with the installation and is listed only on the macOS Hosts it supports.
+    // Computer Use can be installed on supported Hosts.
     const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
     expect(bundles.find(bundle => bundle.name === '@deepseek-ai/dsh-cua-bundle'))
-      .toMatchObject({ enabled: false, optional: true, availability: 'installation', ...cuaSupported ? {} : { listedByDefault: false } })
+      .toMatchObject({ enabled: false, installed: false, optional: false, availability: 'missing', ...cuaSupported ? {} : { listedByDefault: false } })
     expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-cua-bundle"]').count())
       .toBe(cuaSupported ? 1 : 0)
     for (const name of ['@deepseek-ai/dsh-experimental-session-search', '@deepseek-ai/dsh-experimental-ralph-bundle']) {
       expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === name))
-        .toMatchObject({ enabled: false, optional: true, availability: 'installation', listedByDefault: false })
+        .toMatchObject({ enabled: false, installed: false, optional: false, availability: 'missing', listedByDefault: false })
       expect(await panel.locator(`[data-plugin-package="${name}"]`).count()).toBe(0)
     }
     const cards = await panel.locator('[data-plugin-group="more"] [data-plugin-package]').all()
@@ -901,35 +900,14 @@ describe('web e2e: plugin manager', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('enables both default-hidden shipped bundles by name without adding a profile dependency', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-bundled-enable'))
-    const profileDir = join(scaffold.harnessHome, 'profiles', 'scaffold')
-    const before = readProfileManifest('dsh', profileDir).dependencies
-    for (const [name, title] of [
-      ['@deepseek-ai/dsh-experimental-session-search', '会话搜索'],
-      ['@deepseek-ai/dsh-experimental-ralph-bundle', 'Ralph 循环'],
-    ] as const) {
-      const panel = await openPluginsPanel()
-      expect(await panel.locator(`[data-plugin-package="${name}"]`).count()).toBe(0)
-      await panel.getByRole('button', { name: '添加插件', exact: true }).click()
-      const dialog = page.getByRole('dialog', { name: '添加插件', exact: true })
-      await dialog.getByRole('textbox', { name: '包名或地址', exact: true }).fill(name)
-      await dialog.getByRole('button', { name: '安装', exact: true }).click()
-      const ready = page.getByRole('dialog', { name: '插件已随 DSH 提供', exact: true })
-      await ready.waitFor()
-      expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === name)?.enabled).toBe(false)
-      expect(await ready.getByText('无需下载，启用即可使用', { exact: true }).count()).toBe(1)
-      await ready.getByRole('button', { name: '立即启用', exact: true }).click()
-      const card = panel.locator(`[data-plugin-package="${name}"]`)
-      await card.waitFor()
-      expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === name)?.enabled).toBe(true)
-      expect(readProfileManifest('dsh', profileDir).dependencies).toEqual(before)
-      await card.getByRole('switch', { name: `启用 ${title}`, exact: true }).click()
-      await card.waitFor({ state: 'hidden' })
-      expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === name)?.enabled).toBe(false)
+  it('keeps hidden experimental bundles available for explicit installation', async () => {
+    const bundles = await scaffold.ctx.pluginManager.listBundles()
+    for (const name of ['@deepseek-ai/dsh-experimental-session-search', '@deepseek-ai/dsh-experimental-ralph-bundle']) {
+      expect(bundles.find(bundle => bundle.name === name)).toMatchObject({
+        enabled: false, installed: false, availability: 'missing', listedByDefault: false,
+      })
     }
-    expect(tripwire.pageErrors).toEqual([])
-  }, 60_000)
+  })
 
   it('keeps off-state switch thumbs light in both themes', async () => {
     // The off-state thumb must stay light so an operable toggle cannot read as

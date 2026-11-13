@@ -536,7 +536,7 @@ export class PluginManager extends TypertRemoteService {
         catch (error) { platformError = managementError(error) }
         const error = platformError ?? targetError ?? (enabled ? { code: 'not-bundle' as const } : undefined)
         bundles.push({ name, official, availability: 'missing', ...catalogMeta, ...target, enabled, installed, optional,
-          ...platformError?.code === 'unsupported-platform' ? { listedByDefault: false } : {},
+          ...platformError?.code === 'unsupported-platform' || offered.listedByDefault === false ? { listedByDefault: false } : {},
           removable: enabled, rows: [], overrides: [],
           ...error === undefined ? {} : { error } })
         continue

@@ -13,6 +13,14 @@ export const DIST_INDEX = fileURLToPath(new URL('../dist/index.html', import.met
 
 export const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
+/** Locate the account packages for tests that explicitly mount the legacy Web feature. */
+export const ACCOUNT_INSTALL_ANCHORS = [
+  'credentials/deepseek-account',
+  'llm/llm-deepseek-account',
+  'client/ui-settings-account',
+  'client/ui-account-notifications',
+].map(directory => join(REPO_ROOT, 'packages', directory, 'package.json'))
+
 /** A visible control, including controls that declare no native window region. */
 interface WindowControlBox extends Omit<RegionRect, 'draggable'> {
   /** Sample points where the browser hit test reaches this control or its content. */
@@ -462,20 +470,22 @@ export function conversationContextKey(kind: string, id: string): string {
   return `${kind.length}:${kind}${id}`
 }
 
-/** Open Settings through the sidebar account menu.
+/** Open Settings from the sidebar, including in explicit account fixtures.
  * @param page - browser page with the mounted sidebar.
  * @param locale - current UI language.
  */
 export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Promise<void> {
   const labels = { en: ['Account menu', 'Settings'], zh: ['账号菜单', '设置'], ja: ['アカウントメニュー', '設定'] } as const
-  const trigger = page.getByRole('button', {
-    name: labels[locale][0], exact: true, includeHidden: true,
-  })
+  const settings = page.getByRole('button', { name: labels[locale][1], exact: true, includeHidden: true })
+  const accountMenu = page.getByRole('button', { name: labels[locale][0], exact: true, includeHidden: true })
+  const trigger = settings.or(accountMenu).first()
   await trigger.waitFor({ state: 'attached' })
   await revealNavigationDrawer(page, locale)
   if (!await trigger.isVisible()) {
     await page.getByRole('button', { name: { en: 'Open sidebar', zh: '打开侧边栏', ja: 'サイドバーを開く' }[locale], exact: true }).click()
   }
   await trigger.click()
-  await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
+  if (await accountMenu.count() > 0) {
+    await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
+  }
 }

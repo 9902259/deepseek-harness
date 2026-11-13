@@ -15,7 +15,7 @@ import {
   reconcileProfilePatches, PluginPackages, readPluginMeta, getDshRuntimeVersion,
   type ProfileContext, type RuntimeResolution,
 } from '@deepseek-ai/dsh-app-boot'
-import { OPTIONAL_BUNDLES, OFFICIAL_ON_DEMAND_CATALOG } from '@deepseek-ai/dsh-official-bundles'
+import { OFFICIAL_ON_DEMAND_CATALOG } from '@deepseek-ai/dsh-official-bundles'
 import PluginManager, { type Config, type PluginChange, type PluginInstallLogChunk, type PluginInstallProgress, type PluginInstallRequestId } from '../src/index.ts'
 import type { PluginEntryId, PluginOperation } from '../src/types.ts'
 import Hmr from '@deepseek-ai/dsh-hmr'
@@ -1412,29 +1412,6 @@ it('refuses removal of a hot-installed bundle after HMR is disabled', async () =
   expect(await manager.setBundleEnabled('later', false)).toMatchObject({ application: 'restart-required' })
   expect(ctx.get('laterProbe')).toBe(true)
   expect(await manager.removeBundle('later')).toMatchObject({ changed: false, application: 'failed' })
-})
-
-it.each(OPTIONAL_BUNDLES)('offers %s switched off and never removable', async (offered) => {
-  const { manager, profile } = await fixture()
-  // The launcher names the bundles the installation ships; the fixture supplies one of them from the
-  // installation's own node_modules, which the resolver consults before the profile's and before the repository's.
-  const supplied = join(profile.home, 'node_modules', offered)
-  mkdirSync(supplied, { recursive: true })
-  writeFileSync(join(supplied, 'package.json'), JSON.stringify({
-    name: offered, version: '3.0.0', description: 'Package one-liner.', dsh: { bundle: { patch: './cordis.patch.yml' } },
-  }))
-  writeFileSync(join(supplied, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: 'offered-row', name: './plugin.mjs', config: { service: 'offeredProbe' } }] }]))
-  writeFileSync(join(supplied, 'plugin.mjs'), 'export function apply(ctx, config) { ctx.provide(config?.service ?? "offeredProbe", true) }\n')
-  writeFileSync(profile.installAnchor, JSON.stringify({ name: 'installation', dependencies: { [offered]: '3.0.0' } }))
-  expect((await manager.listBundles()).find(row => row.name === offered)).toEqual({
-    name: offered, version: '3.0.0', description: 'Package one-liner.',
-    meta: { title: offered, description: 'Package one-liner.' },
-    enabled: false, installed: false, official: true, availability: 'installation', optional: true, removable: false,
-    rows: [{ rowId: 'offered-row', moduleName: pathToFileURL(join(supplied, 'plugin.mjs')).href }], overrides: [],
-  })
-  expect(await manager.setBundleEnabled(offered, true)).toMatchObject({ application: 'applied' })
-  expect((await manager.listBundles()).find(row => row.name === offered)).toMatchObject({ enabled: true, optional: true, removable: false })
-  expect(await manager.removeBundle(offered)).toMatchObject({ changed: false, application: 'failed' })
 })
 
 it('removes a selected bundle no dependency holds by deselecting it without pnpm', async () => {

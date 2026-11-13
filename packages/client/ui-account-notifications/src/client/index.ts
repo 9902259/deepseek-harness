@@ -1,4 +1,5 @@
 /** Account notifications driven by the existing account UI stream. */
+import type {} from '@deepseek-ai/dsh-deepseek-account/remote'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'

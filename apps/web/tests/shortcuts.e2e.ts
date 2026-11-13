@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { chromium, type Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { openSettings } from './support.ts'
+import { ACCOUNT_INSTALL_ANCHORS, openSettings } from './support.ts'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 
 const expected = fileURLToPath(new URL('./expected/shortcuts', import.meta.url))
@@ -13,7 +13,7 @@ describe('web e2e: shortcut reference', () => {
   let scaffold: WebScaffold
   let browser: Browser
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ developerTools: false })
+    scaffold = await launchWebScaffold({ extraInstallAnchors: ACCOUNT_INSTALL_ANCHORS, extraOverlayPath: fileURLToPath(new URL('./fixtures/account-login/enable.overlay.yml', import.meta.url)), developerTools: false })
     browser = await chromium.launch()
   }, 120_000)
   afterAll(async () => { await browser?.close(); await scaffold?.close() })

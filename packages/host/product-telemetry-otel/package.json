@@ -33,9 +33,7 @@
   "license": "MIT",
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
-    "@opentelemetry/api-logs": "0.222.0",
-    "@opentelemetry/otlp-exporter-base": "0.222.0",
-    "@opentelemetry/sdk-logs": "0.222.0"
+    "@opentelemetry/otlp-exporter-base": "0.222.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -46,6 +44,7 @@
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
     "@deepseek-ai/dsh-app-boot": "workspace:*",
     "@deepseek-ai/dsh-loader-smoke": "workspace:*",
-    "@deepseek-ai/dsh-otel": "workspace:*"
+    "@deepseek-ai/dsh-otel": "workspace:*",
+    "@opentelemetry/api-logs": "0.222.0"
   }
 }

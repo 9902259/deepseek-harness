@@ -16,6 +16,10 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
+  'packages/credentials/deepseek-account': { category: 'optional', reason: 'DeepSeek account credentials require an explicit deployment composition.' },
+  'packages/llm/llm-deepseek-account': { category: 'optional', reason: 'Model provider for explicitly configured DeepSeek account compositions.' },
+  'packages/client/ui-settings-account': { category: 'optional', reason: 'Settings for explicitly configured DeepSeek account compositions.' },
+  'packages/client/ui-account-notifications': { category: 'optional', reason: 'Notifications for explicitly configured DeepSeek account compositions.' },
   'packages/core/agent-tool-presentation': { category: 'optional', reason: 'Deprecated selector retained for existing executor configurations.' },
   'packages/browser-use/browser-use': { category: 'optional', reason: 'Service definition used by explicitly selected browser providers.' },
   'packages/computer-use/computer-use': { category: 'optional', reason: 'Service definition used by explicitly selected computer providers.' },

@@ -13,6 +13,10 @@
     thinking: enabled
     reasoningEffort: max
 
+- id: session-log-deepseek
+  config:
+    enabled: true
+
 - id: session-persistence-jsonl
   name: '@deepseek-ai/dsh-session-persistence-jsonl'
   config:

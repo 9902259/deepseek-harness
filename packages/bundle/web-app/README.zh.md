@@ -237,4 +237,4 @@ preset 提供一条目录项。没有其他 skill 的会话还会收到目录的
 
 </details>
 
-Web 组合包含账号 Remote 控制器和账号设置页面。
+随附配置使用已配置的模型 API Key。

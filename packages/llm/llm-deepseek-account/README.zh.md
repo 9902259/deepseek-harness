@@ -58,7 +58,7 @@ kind: "package-reference"
 
 账号请求的 HTTP 401 与响应正文无关：映射为 `ACCOUNT_TOKEN_INVALID`，并要求账号服务仅在当前 token 仍与请求所用 token 相同时清除凭据。403 和其他错误不会触发清除。账号模块负责退登后打断任务，本插件不遍历 Agent。
 
-设置命名空间采用 Cordis entry id，没有 entry 时采用插件名。产品保留 official 的 `llm-deepseek` entry id，账号使用 `llm-deepseek-account`。
+设置命名空间采用 Cordis entry id，没有 entry 时采用插件名。随附配置的 API Key 条目是 `llm-deepseek`。显式账号组合可使用单独的条目 id `llm-deepseek-account`。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

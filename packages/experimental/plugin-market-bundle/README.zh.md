@@ -53,7 +53,7 @@ kind: "package-bundle"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 目前没有官方插件索引；发现标签页只列出用户添加的索引源。
+- 发现标签页列出你添加的索引源。索引源按 profile 配置。
 
 -----
 
