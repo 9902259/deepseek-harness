@@ -396,7 +396,8 @@ jobs:
           & "${{ steps.smoke-venv-windows.outputs.python }}" -I "$env:GITHUB_WORKSPACE\python\sdk\tests\run_installed_commands.py"
           if ($LASTEXITCODE -ne 0) { throw "Installed-wheel native command tests failed with exit code $LASTEXITCODE" }
 
-      - name: Preflight installed-wheel real API test (POSIX)
+      - name: Check installed-wheel live API credentials (POSIX)
+        id: live-api-posix
         if: >-
           inputs.ci
           && runner.os != 'Windows'
@@ -406,13 +407,17 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}
         run: |
-          set -euo pipefail
-          if [ -z "${DEEPSEEK_API_KEY:-}" ]; then
-            echo "::error::DEEPSEEK_API_KEY_EXTERNAL is empty; the installed-wheel real API test cannot self-skip."
+          if [[ -n "${DEEPSEEK_API_KEY:-}" ]]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REPOSITORY" == '9902259/deepseek-harness' ]]; then
+            echo '::notice::Set DEEPSEEK_API_KEY_EXTERNAL to enable installed-wheel live API tests on this fork.'
+          else
+            echo '::error::Configure the repository secret DEEPSEEK_API_KEY_EXTERNAL.'
             exit 1
           fi
 
-      - name: Preflight installed-wheel real API test (Windows)
+      - name: Check installed-wheel live API credentials (Windows)
+        id: live-api-windows
         if: >-
           inputs.ci
           && runner.os == 'Windows'
@@ -423,17 +428,16 @@ jobs:
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
-            throw 'DEEPSEEK_API_KEY_EXTERNAL is empty; the installed-wheel real API test cannot self-skip.'
+          if (-not [string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
+            'available=true' >> $env:GITHUB_OUTPUT
+          } elseif ($env:GITHUB_REPOSITORY -eq '9902259/deepseek-harness') {
+            Write-Output '::notice::Set DEEPSEEK_API_KEY_EXTERNAL to enable installed-wheel live API tests on this fork.'
+          } else {
+            throw 'Configure the repository secret DEEPSEEK_API_KEY_EXTERNAL.'
           }
 
       - name: Run installed-wheel real API black-box test (POSIX)
-        if: >-
-          inputs.ci
-          && runner.os != 'Windows'
-          && (github.event_name != 'pull_request'
-              || !(github.event.pull_request.head.repo.fork
-                   || github.event.pull_request.user.login == 'dependabot[bot]'))
+        if: steps.live-api-posix.outputs.available == 'true'
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}
           DEEPSEEK_BASE_URL: https://api.deepseek.com/anthropic
@@ -448,12 +452,7 @@ jobs:
             --installed-wheel
 
       - name: Run installed-wheel real API black-box test (Windows)
-        if: >-
-          inputs.ci
-          && runner.os == 'Windows'
-          && (github.event_name != 'pull_request'
-              || !(github.event.pull_request.head.repo.fork
-                   || github.event.pull_request.user.login == 'dependabot[bot]'))
+        if: steps.live-api-windows.outputs.available == 'true'
         shell: pwsh
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY_EXTERNAL }}
